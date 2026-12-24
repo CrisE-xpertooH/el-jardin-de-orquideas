@@ -19,13 +19,13 @@
 <script>
 (() => {
   const $ = i => document.getElementById(i), K = 'jardin-llave', limpia = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  let datos; const baja = () => datos || (datos = fetch('datos.bin?v=738dea75b3').then(r => { if(!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { datos = null; throw new Error('red'); })); baja().catch(()=>{});
+  let datos; const baja = () => datos || (datos = fetch('version.txt?z='+Date.now(),{cache:'no-store'}).then(r => r.ok ? r.text() : '').catch(() => '').then(v => fetch('datos.bin?v='+(/^[a-f0-9]{10}$/.test(v.trim()) ? v.trim() : 'f894850e38'))).then(r => { if(!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { datos = null; throw new Error('red'); })); baja().catch(()=>{});
   async function abre(p){
     const c = new Uint8Array(await baja()), base = await crypto.subtle.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveKey']);
     const k = await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:c.slice(0,16),iterations:600000}, base, {name:'AES-GCM',length:256}, false, ['decrypt']);
     const b = await crypto.subtle.decrypt({name:'AES-GCM',iv:c.slice(16,28)}, k, c.subarray(28)), n = new DataView(b).getUint32(0,true), d = JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));
-    const url = {}; for(const f in d.archivos){ const [o,l] = d.archivos[f]; url[f] = URL.createObjectURL(new Blob([new Uint8Array(b,4+n+o,l)],{type:/mp4$/.test(f)?'video/mp4':/png$/.test(f)?'image/png':/webp$/.test(f)?'image/webp':'image/jpeg'})); }
-    const pon = s => s.replace(/img\/[\w.-]+\.(?:jpg|png|webp|mp4)/g, m => url[m] || m);
+    const url = {}; for(const f in d.archivos){ const [o,l] = d.archivos[f]; url[f] = URL.createObjectURL(new Blob([new Uint8Array(b,4+n+o,l)],{type:/mp4$/.test(f)?'video/mp4':/mp3$/.test(f)?'audio/mpeg':/m4a$/.test(f)?'audio/mp4':/png$/.test(f)?'image/png':/webp$/.test(f)?'image/webp':'image/jpeg'})); }
+    const pon = s => s.replace(/(?:img|audio)\/[\w.-]+\.(?:jpg|png|webp|mp4|mp3|m4a)/g, m => url[m] || m);
     try { localStorage.setItem(K,p); } catch(e){}
     document.title = d.titulo; $('puerta-css').textContent = pon(d.css); document.body.innerHTML = pon(d.html);
     for(const s of d.scripts){ const e = document.createElement('script'); e.textContent = pon(s); document.body.appendChild(e); }
