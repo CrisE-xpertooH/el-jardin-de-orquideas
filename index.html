@@ -19,7 +19,7 @@
 <script>
 (() => {
   const $ = i => document.getElementById(i), K = 'jardin-llave', limpia = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  let datos; const baja = () => datos || (datos = fetch('version.txt?z='+Date.now(),{cache:'no-store'}).then(r => r.ok ? r.text() : '').catch(() => '').then(v => fetch('datos.bin?v='+(/^[a-f0-9]{10}$/.test(v.trim()) ? v.trim() : 'f894850e38'))).then(r => { if(!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { datos = null; throw new Error('red'); })); baja().catch(()=>{});
+  let datos; const baja = () => datos || (datos = fetch('version.txt?z='+Date.now(),{cache:'no-store'}).then(r => r.ok ? r.text() : '').catch(() => '').then(v => fetch('datos.bin?v='+(/^[a-f0-9]{10}$/.test(v.trim()) ? v.trim() : 'f1811cc514'))).then(r => { if(!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { datos = null; throw new Error('red'); })); baja().catch(()=>{});
   async function abre(p){
     const c = new Uint8Array(await baja()), base = await crypto.subtle.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveKey']);
     const k = await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:c.slice(0,16),iterations:600000}, base, {name:'AES-GCM',length:256}, false, ['decrypt']);
