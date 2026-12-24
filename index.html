@@ -15,16 +15,18 @@
 #dice{min-height:28px;margin-top:16px;font-size:19px}</style></head>
 <body><main id="puerta"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g fill="#ffe3ee" stroke="#e59ab8" stroke-width="1"><ellipse cy="-25" rx="13" ry="21"/><ellipse cy="-25" rx="12" ry="21" transform="rotate(125)"/><ellipse cy="-25" rx="12" ry="21" transform="rotate(-125)"/><path d="M0 0C-12-26-46-26-44-4C-42 14-14 12 0 0ZM0 0C12-26 46-26 44-4C42 14 14 12 0 0Z" fill="#fff"/></g><path d="M0-3C-10 2-11 14 0 20C11 14 10 2 0-3Z" fill="#d0457f"/><circle r="3.6" cy="1" fill="#f2c14e"/></svg>
 <h1>Un jardín</h1><p>Se abre con una palabra secreta</p>
-<form id="f"><input id="w" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Palabra secreta" placeholder="la palabra…"><button id="b">Entrar</button></form><div id="dice" role="status">Pista: solo tú la sabes</div></main>
+<form id="f"><input id="w" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Palabra secreta" placeholder="la palabra…"><button id="b">Entrar</button></form><div id="dice" role="status">Pista: es lo que más te hace reír del libro</div></main>
 <script>
 (() => {
   const $ = i => document.getElementById(i), K = 'jardin-llave', limpia = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  let datos; const baja = () => datos || (datos = fetch('version.txt?z='+Date.now(),{cache:'no-store'}).then(r => r.ok ? r.text() : '').catch(() => '').then(v => fetch('datos.bin?v='+(/^[a-f0-9]{10}$/.test(v.trim()) ? v.trim() : 'b308417e9f'))).then(r => { if(!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { datos = null; throw new Error('red'); })); baja().catch(()=>{});
+  let datos; const baja = () => datos || (datos = fetch('version.txt?z='+Date.now(),{cache:'no-store'}).then(r => r.ok ? r.text() : '').catch(() => '').then(v => fetch('datos.bin?v='+(/^[a-f0-9]{10}$/.test(v.trim()) ? v.trim() : '1af828702b'))).then(r => { if(!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { datos = null; throw new Error('red'); })); baja().catch(()=>{});
   async function abre(p){
     const c = new Uint8Array(await baja()), base = await crypto.subtle.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveKey']);
     const k = await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:c.slice(0,16),iterations:600000}, base, {name:'AES-GCM',length:256}, false, ['decrypt']);
     const b = await crypto.subtle.decrypt({name:'AES-GCM',iv:c.slice(16,28)}, k, c.subarray(28)), n = new DataView(b).getUint32(0,true), d = JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));
     const url = {}; for(const f in d.archivos){ const [o,l] = d.archivos[f]; url[f] = URL.createObjectURL(new Blob([new Uint8Array(b,4+n+o,l)],{type:/mp4$/.test(f)?'video/mp4':/mp3$/.test(f)?'audio/mpeg':/m4a$/.test(f)?'audio/mp4':/png$/.test(f)?'image/png':/webp$/.test(f)?'image/webp':'image/jpeg'})); }
+    const kc = await crypto.subtle.importKey('raw', Uint8Array.from(atob(d.llave), c => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']), listas = {};
+    window.CANCION = f => !d.canciones[f] ? f : listas[f] || (listas[f] = fetch(d.canciones[f]).then(r => { if(!r.ok) throw 0; return r.arrayBuffer(); }).then(x => crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(x,0,12)}, kc, new Uint8Array(x,12))).then(x => listas[f] = URL.createObjectURL(new Blob([x],{type:'audio/mpeg'}))).catch(e => { delete listas[f]; throw e; }));
     const pon = s => s.replace(/(?:img|audio)\/[\w.-]+\.(?:jpg|png|webp|mp4|mp3|m4a)/g, m => url[m] || m);
     try { localStorage.setItem(K,p); } catch(e){}
     document.title = d.titulo; $('puerta-css').textContent = pon(d.css); document.body.innerHTML = pon(d.html);
@@ -32,7 +34,7 @@
   }
   async function prueba(p, callada){
     if(!p) return; $('b').disabled = true; $('dice').textContent = 'Abriendo la puerta…';
-    try { await abre(p); } catch(e){ if(!$('b')) throw e; $('b').disabled = false; const red = e.message === 'red'; $('dice').textContent = red ? 'No hay conexión. Prueba otra vez.' : callada ? 'Pista: solo tú la sabes' : 'Esa no es. Pista: solo tú la sabes'; if(!red) try { localStorage.removeItem(K); } catch(_){} }
+    try { await abre(p); } catch(e){ if(!$('b')) throw e; $('b').disabled = false; const red = e.message === 'red'; $('dice').textContent = red ? 'No hay conexión. Prueba otra vez.' : callada ? 'Pista: es lo que más te hace reír del libro' : 'Esa no es. Pista: es lo que más te hace reír del libro'; if(!red) try { localStorage.removeItem(K); } catch(_){} }
   }
   $('f').onsubmit = e => { e.preventDefault(); $('w').blur(); prueba(limpia($('w').value)); };
   let g = ''; try { g = localStorage.getItem(K) || ''; } catch(e){} if(g) prueba(g, true);
